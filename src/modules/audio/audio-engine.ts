@@ -25,6 +25,7 @@ import type {
 	RenderReport,
 	VoiceId,
 } from "./worklet/protocol";
+import signalsmithWasmUrl from "./worklet/vendor/signalsmith-stretch.wasm?url";
 import wasmUrl from "./worklet/vendor/soundtouch_bg.wasm?url";
 
 interface PendingStart {
@@ -162,6 +163,7 @@ export class AudioEngine extends EventTarget {
 	private loadAbort: AbortController | null = null;
 	private workletReady: Promise<void> | null = null;
 	private wasmBytes: Promise<ArrayBuffer> | null = null;
+	private signalsmithBytes: Promise<ArrayBuffer | null> | null = null;
 	private musicClock = new PcmClock();
 	private auditionClock = new PcmClock();
 	private musicGeneration = 0;
@@ -175,18 +177,27 @@ export class AudioEngine extends EventTarget {
 	private pendingStarts = new Map<VoiceId, PendingStart>();
 	private _musicPlayBackRate = 1;
 	private _preservesPitch = true;
+	private _scrubAudio = true;
+	/** Where the dragged playhead is while scrubbing, otherwise null. */
+	private scrubFrame: number | null = null;
+	/** Play was pressed mid-drag while paused; start from where it's released. */
+	private playAfterScrub = false;
 
 	get musicLoaded() {
 		return this.musicBuffer !== null;
 	}
 	get musicPlaying() {
-		return this.playing && this.ctx.state === "running";
+		return (
+			this.playAfterScrub || (this.playing && this.ctx.state === "running")
+		);
 	}
 	get musicDuration() {
 		return this.musicBuffer?.duration ?? 0;
 	}
 	get musicCurrentTime() {
 		if (!this.musicBuffer) return 0;
+		if (this.scrubFrame !== null)
+			return this.scrubFrame / this.musicBuffer.sampleRate;
 		return (
 			this.musicClock.frameAt(
 				this.audibleContextTime,
@@ -240,8 +251,11 @@ export class AudioEngine extends EventTarget {
 		// getOutputTimestamp supplies the device's audible context time, including graph/device latency.
 		const stamp = this.ctx.getOutputTimestamp?.();
 		if (stamp?.performanceTime && stamp.contextTime !== undefined) {
+			// Firefox reports outputLatency but leaves it out of the stamp (contextTime
+			// tracks currentTime), so the playhead ran ~40ms ahead of the sound there.
+			// Chromium's stamp already includes it, so the min() leaves that unchanged.
 			return Math.min(
-				this.ctx.currentTime,
+				this.ctx.currentTime - this.ctxOutputLatency,
 				stamp.contextTime +
 					Math.max(0, performance.now() - stamp.performanceTime) / 1000,
 			);
@@ -313,6 +327,10 @@ export class AudioEngine extends EventTarget {
 	}
 	seekMusic(offset: number) {
 		if (!this.musicBuffer) return;
+		if (this.scrubFrame !== null) {
+			this.scrubTo(offset);
+			return;
+		}
 		const frame = seekFrame(
 			offset,
 			this.musicBuffer.sampleRate,
@@ -320,6 +338,75 @@ export class AudioEngine extends EventTarget {
 		);
 		this.setVoice("music", frame, this.playing);
 		this.dispatchEvent(new Event("music-seeked"));
+	}
+
+	/**
+	 * Start dragging the playhead. Normal playback holds still while the
+	 * worklet's scrub voice follows the pointer; `endScrub` seeks once and
+	 * carries on playing if it was.
+	 */
+	beginScrub() {
+		if (!this.musicBuffer || this.scrubFrame !== null) return;
+		const frame = seekFrame(
+			this.musicCurrentTime,
+			this.musicBuffer.sampleRate,
+			this.musicBuffer.length,
+		);
+		this.scrubFrame = frame;
+		if (this.playing) this.setVoice("music", frame, false);
+		this.stopAudition();
+		// The pointer press is a user gesture, so a never-started context may resume.
+		void this.resumeContext().catch(() => {});
+	}
+	scrubTo(seconds: number) {
+		if (!this.musicBuffer) return;
+		if (this.scrubFrame === null) {
+			this.seekMusic(seconds);
+			return;
+		}
+		this.scrubFrame = seekFrame(
+			seconds,
+			this.musicBuffer.sampleRate,
+			this.musicBuffer.length,
+		);
+		if (this._scrubAudio)
+			this.post({
+				type: "scrub",
+				state: {
+					active: true,
+					frame: this.scrubFrame,
+					preservesPitch: this._preservesPitch,
+					time: performance.now(),
+				},
+			});
+		this.dispatchEvent(new Event("music-seeked"));
+	}
+	endScrub() {
+		const frame = this.scrubFrame;
+		if (frame === null) return;
+		this.scrubFrame = null;
+		this.post({
+			type: "scrub",
+			state: {
+				active: false,
+				frame,
+				preservesPitch: this._preservesPitch,
+				time: performance.now(),
+			},
+		});
+		this.setVoice("music", frame, this.playing);
+		this.dispatchEvent(new Event("music-seeked"));
+		if (this.playAfterScrub) {
+			this.playAfterScrub = false;
+			if (this.musicBuffer)
+				void this.resumeOrSeekMusic(frame / this.musicBuffer.sampleRate);
+		}
+	}
+	get scrubAudio() {
+		return this._scrubAudio;
+	}
+	set scrubAudio(value: boolean) {
+		this._scrubAudio = value;
 	}
 
 	private async resumeContext() {
@@ -333,6 +420,15 @@ export class AudioEngine extends EventTarget {
 			throw new Error(audioErrorMessage("contextStart"));
 	}
 	resumeOrSeekMusic(offset = this.musicCurrentTime) {
+		// Mid-drag the music voice must stay put, or it plays on under the
+		// pointer. Hold the start until the drag ends.
+		if (this.scrubFrame !== null) {
+			if (!this.playing && !this.playAfterScrub) {
+				this.playAfterScrub = true;
+				this.dispatchEvent(new Event("music-resume"));
+			}
+			return Promise.resolve();
+		}
 		return this.observePlayback(this.startMusic(offset), "music");
 	}
 	private async startMusic(offset: number) {
@@ -409,6 +505,7 @@ export class AudioEngine extends EventTarget {
 			this.setVoice("music", frame, false);
 		} else this.cancelStart("music");
 		this.playing = false;
+		this.playAfterScrub = false;
 		this.stopAudition();
 		this.stopUpdates();
 		this.dispatchEvent(new Event("music-timeupdate"));
@@ -526,6 +623,7 @@ export class AudioEngine extends EventTarget {
 		this.loadAbort?.abort();
 		this.loadAbort = null;
 		this.workerClient.cancelPending();
+		this.scrubFrame = null;
 		this.pauseMusic();
 		this.post({ type: "destroy" });
 		this.node?.disconnect();
@@ -579,6 +677,17 @@ export class AudioEngine extends EventTarget {
 			});
 		const [, wasm] = await Promise.all([this.workletReady, this.wasmBytes]);
 		return wasm;
+	}
+	/** Scrub audio is optional: a failed download leaves dragging silent. */
+	private scrubWasm() {
+		this.signalsmithBytes ??= fetch(signalsmithWasmUrl)
+			.then((response) => (response.ok ? response.arrayBuffer() : null))
+			.catch(() => null)
+			.then((bytes) => {
+				if (!bytes) this.signalsmithBytes = null;
+				return bytes;
+			});
+		return this.signalsmithBytes;
 	}
 	async loadMusic(src: Blob): Promise<AudioBuffer> {
 		this.unloadMusic();
@@ -665,10 +774,29 @@ export class AudioEngine extends EventTarget {
 				() => abort.signal.removeEventListener("abort", cancelReady),
 			);
 			ownedNode.connect(this.eqEntryPoint);
+			// With cross-origin isolation the song sits in shared memory, so the
+			// renderer and the worklet's scrubber read one copy. WebKit (Linux and
+			// macOS desktop) reports isolation but has no SharedArrayBuffer, so
+			// there each gets its own copy.
+			const shared =
+				globalThis.crossOriginIsolated === true &&
+				typeof SharedArrayBuffer === "function";
 			const channels = Array.from(
 				{ length: buffer.numberOfChannels },
-				(_, channel) => buffer.getChannelData(channel).slice(),
+				(_, channel) => {
+					const data = buffer.getChannelData(channel);
+					if (!shared) return data.slice();
+					const copy = new Float32Array(new SharedArrayBuffer(data.byteLength));
+					copy.set(data);
+					return copy;
+				},
 			);
+			// Copied before `channels` is transferred to the renderer below.
+			const scrubChannels = shared
+				? channels
+				: channels.map((data) => data.slice());
+			const signalsmithWasm = await this.scrubWasm();
+			assertCurrent();
 			renderer = new Worker(
 				new URL("./workers/pcm-render.worker.ts", import.meta.url),
 				{ type: "module" },
@@ -688,11 +816,26 @@ export class AudioEngine extends EventTarget {
 			};
 			renderer.postMessage(command, [
 				channel.port1,
-				...channels.map((channel) => channel.buffer),
+				...(shared ? [] : channels.map((channel) => channel.buffer)),
 			]);
 			ownedNode.port.postMessage(
-				{ type: "init", port: channel.port2 } satisfies PlayerCommand,
-				[channel.port2],
+				{
+					type: "init",
+					port: channel.port2,
+					scrub: signalsmithWasm
+						? {
+								channels: scrubChannels,
+								sampleRate: buffer.sampleRate,
+								signalsmithWasm,
+							}
+						: null,
+				} satisfies PlayerCommand,
+				[
+					channel.port2,
+					...(shared || !signalsmithWasm
+						? []
+						: scrubChannels.map((data) => data.buffer)),
+				],
 			);
 			if (this.ctx.state === "running") {
 				await this.withTimeout(ready, audioErrorMessage("workletInit"));

@@ -15,7 +15,6 @@ const token = (
 	id: string,
 	spaceAfter = false,
 	letters?: string[],
-	breakAfter = false,
 ): SpicyToken => ({
 	id,
 	text: id,
@@ -24,7 +23,6 @@ const token = (
 	letters,
 	isBackground: false,
 	spaceAfter: spaceAfter || undefined,
-	breakAfter: breakAfter || undefined,
 });
 
 const flatten = (groups: SpicyWordGroup[]) =>
@@ -48,7 +46,7 @@ describe("Spicy conversion ownership", () => {
 				},
 			],
 		}));
-		const first = build(source, false, false, false, true, undefined, true);
+		const first = build(source, false, false, true, undefined, true);
 		const edited = source.map((line, index) =>
 			index === 2
 				? {
@@ -61,9 +59,9 @@ describe("Spicy conversion ownership", () => {
 					}
 				: line,
 		);
-		const next = build(edited, false, false, false, true, undefined, true);
+		const next = build(edited, false, false, true, undefined, true);
 		expect(next).toEqual(
-			buildSpicyLines(edited, false, false, false, true, undefined, true),
+			buildSpicyLines(edited, false, false, true, undefined, true),
 		);
 		expect(next.find((line) => line.id === "line-7")).toBe(
 			first.find((line) => line.id === "line-7"),
@@ -88,17 +86,9 @@ describe("Spicy conversion ownership", () => {
 		for (const simple of [false, true]) {
 			for (const romanized of [false, true]) {
 				expect(
-					build(untimed, simple, romanized, true, false, undefined, true),
+					build(untimed, simple, romanized, false, undefined, true),
 				).toEqual(
-					buildSpicyLines(
-						untimed,
-						simple,
-						romanized,
-						true,
-						false,
-						undefined,
-						true,
-					),
+					buildSpicyLines(untimed, simple, romanized, false, undefined, true),
 				);
 			}
 		}
@@ -197,18 +187,13 @@ describe("groupSpicyTokens", () => {
 		expect(flattened[0].token.letters).toEqual(["h", "e", "l", "d"]);
 	});
 
-	it("creates wrap boundaries for adjacent CJK or romanized tokens without spaces", () => {
-		const tokens = [
-			token("世", false, undefined, true),
-			token("界", false, undefined, true),
-			token("romanization", false, undefined, true),
-		];
+	it("groups adjacent CJK syllables into one word, as Spicy Lyrics does", () => {
+		const tokens = [token("世"), token("界", true), token("hi")];
 		const groups = groupSpicyTokens(tokens);
 
 		expect(
 			groups.map((group) => group.items.map(({ token }) => token.id)),
-		).toEqual([["世"], ["界"], ["romanization"]]);
-		expect(groups.every((group) => !group.hasTrailingSpace)).toBe(true);
+		).toEqual([["世", "界"], ["hi"]]);
 	});
 
 	it("returns no groups for an empty line", () => {
@@ -277,6 +262,83 @@ describe("buildSpicyLines", () => {
 		expect(romanized).toMatchObject({ text: "Zheng hang" });
 	});
 
+	it("ends words at romanization gaps in the romanized view only", () => {
+		const line = newLyricLine();
+		line.startTime = 0;
+		line.endTime = 1_500;
+		line.words = [
+			{
+				...newLyricWord(),
+				startTime: 0,
+				endTime: 500,
+				word: "君",
+				romanWord: "kimi ",
+			},
+			{
+				...newLyricWord(),
+				startTime: 500,
+				endTime: 1_000,
+				word: "の",
+				romanWord: "no ",
+			},
+			{
+				...newLyricWord(),
+				startTime: 1_000,
+				endTime: 1_500,
+				word: "名",
+				romanWord: "na",
+			},
+		];
+
+		const gaps = (romanized: boolean) =>
+			buildSpicyLines([line], false, romanized)[0].words.map(
+				(word) => !!word.spaceAfter,
+			);
+
+		expect(gaps(false)).toEqual([false, false, false]);
+		expect(gaps(true)).toEqual([true, true, false]);
+	});
+
+	it("keeps syllables of one romanized word together", () => {
+		const line = newLyricLine();
+		line.startTime = 0;
+		line.endTime = 1_500;
+		line.words = [
+			{
+				...newLyricWord(),
+				startTime: 0,
+				endTime: 500,
+				word: "呼",
+				romanWord: "yo",
+			},
+			{
+				...newLyricWord(),
+				startTime: 500,
+				endTime: 1_000,
+				word: "んで",
+				romanWord: "nde ",
+			},
+			{
+				...newLyricWord(),
+				startTime: 1_000,
+				endTime: 1_500,
+				word: "た",
+				romanWord: "ta",
+			},
+		];
+
+		const [spicyLine] = buildSpicyLines([line], false, true);
+
+		expect(spicyLine.words.map((word) => word.text)).toEqual([
+			"yo",
+			"nde",
+			"ta",
+		]);
+		expect(
+			groupSpicyTokens(spicyLine.words).map((group) => group.items.length),
+		).toEqual([2, 1]);
+	});
+
 	it("keeps multi-word karaoke lines on the word-synced path", () => {
 		const line = newLyricLine();
 		line.startTime = 0;
@@ -301,19 +363,6 @@ describe("buildSpicyLines", () => {
 			isLineSynced: false,
 			words: [{ text: "Hello" }],
 		});
-	});
-
-	it("can force every lyric line onto the line-synced renderer", () => {
-		const line = newLyricLine();
-		line.startTime = 0;
-		line.endTime = 1_000;
-		line.words = [
-			{ ...newLyricWord(), startTime: 0, endTime: 1_000, word: "Hello" },
-		];
-
-		expect(buildSpicyLines([line], false, false, true)[0].isLineSynced).toBe(
-			true,
-		);
 	});
 
 	it("places interlude dots on the next vocal line's side", () => {
@@ -460,7 +509,7 @@ describe("Spicy timing problem marks", () => {
 		];
 		line.words[0].endTime = 1_400;
 		line.words[1].endTime = 1_500;
-		return buildSpicyLines([line], false, false, false, false, problems)[0];
+		return buildSpicyLines([line], false, false, false, problems)[0];
 	};
 
 	it("drops a word that ends before it starts when no problems are shown", () => {
@@ -552,7 +601,7 @@ describe("Spicy untimed lines", () => {
 		words: [{ ...newLyricWord(), id: `${id}-w`, word: id, startTime, endTime }],
 	});
 	const build = (lines: ReturnType<typeof line>[]) =>
-		buildSpicyLines(lines, false, false, false, false, undefined, true);
+		buildSpicyLines(lines, false, false, false, undefined, true);
 
 	it("drops untimed lines unless asked to show them", () => {
 		const lines = [line("a", 1_000, 2_000), line("b", 0, 0)];
@@ -632,7 +681,6 @@ describe("Spicy line being synced", () => {
 		expect(buildSpicyLines([syncing], false, false)).toEqual([]);
 		const [line] = buildSpicyLines(
 			[syncing],
-			false,
 			false,
 			false,
 			false,

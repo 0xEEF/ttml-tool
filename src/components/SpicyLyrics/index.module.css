@@ -433,10 +433,14 @@
 	flex-wrap: wrap;
 	white-space: normal;
 }
+/* Like Spicy Lyrics' word groups: syllables of one word stay together, and a
+ * word longer than the line (a Japanese line written without spaces) wraps
+ * between its syllables. */
 .wordGroup {
 	display: inline-flex;
-	flex: 0 0 auto;
-	flex-wrap: nowrap;
+	flex: 0 1 auto;
+	flex-wrap: wrap;
+	max-width: 100%;
 	justify-content: flex-start;
 	white-space: nowrap;
 }
@@ -538,6 +542,13 @@
 :global(:root[data-effects="lite"])
 	:is(.line, .lineSynced, .word, .letter, .dot) {
 	text-shadow: none;
+}
+/* Lite effects: the top and bottom fade is a mask over the whole lyric area.
+   WebKitGTK draws a masked element offscreen again whenever anything in it
+   moves, which during playback is every frame. Lines just cut off instead. */
+:global(:root[data-effects="lite"]) .viewport {
+	mask-image: none;
+	-webkit-mask-image: none;
 }
 @media (prefers-contrast: more) {
 	.line .timingProblem,

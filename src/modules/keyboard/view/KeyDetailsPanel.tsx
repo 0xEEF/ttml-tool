@@ -21,6 +21,8 @@ import {
 } from "$/utils/keybindings";
 import { type KeyBindingList, keyBindingListAtom } from "../binding-list";
 import { DoublePressToggle } from "../components/DoublePressToggle";
+import { NUDGE_COMMANDS, NudgeStepField } from "../components/NudgeStepField";
+import { SEEK_COMMANDS, SeekStepField } from "../components/SeekStepField";
 import { findShortcutOwners } from "../conflicts";
 import type { KeyBindingCommand, KeyBindingsConfig } from "../types";
 import { CATEGORY_ICONS } from "./category-icons";
@@ -200,6 +202,16 @@ const ActionRow: FC<{
 			<Box mt="3">
 				<DoublePressToggle command={command} />
 			</Box>
+			{SEEK_COMMANDS.has(command.id) && (
+				<Box mt="3">
+					<SeekStepField />
+				</Box>
+			)}
+			{NUDGE_COMMANDS.has(command.id) && (
+				<Box mt="3">
+					<NudgeStepField />
+				</Box>
+			)}
 			{duplicate && (
 				<Text as="div" size="1" color="gray" role="status" mt="2">
 					{t("keyboardView.duplicateKey")}

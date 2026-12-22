@@ -15,19 +15,18 @@ import {
 	Options24Regular,
 	PanelRight24Regular,
 	Rename24Regular,
-	Sparkle24Regular,
+	Spacebar24Regular,
 	TapSingle24Regular,
 	TextDescription24Regular,
 	TextEditStyle24Regular,
-	TextLineSpacing24Regular,
 	TextWordCount24Regular,
-	Timeline24Regular,
 	TopSpeed24Regular,
 } from "@fluentui/react-icons";
 import { Box, Card, Flex, Heading, Text, TextField } from "@radix-ui/themes";
 import { useAtom, type WritableAtom } from "jotai";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { DraftNumberField } from "$/components/DraftNumberField";
 import { SlIcon } from "$/components/SlIcon";
 import { advancedRibbonControlsAtom } from "$/modules/onboarding/states";
 import { showPreviewPanelAtom } from "$/states/main";
@@ -41,14 +40,13 @@ import {
 	PreviewModeControl,
 	SettingToggle,
 	SpicyBackgroundControl,
-	SyncLevelControl,
 } from "../components/WorkflowControls";
 import {
 	displayRomanizationInSyncAtom,
 	enableManualTimestampEditAtom,
-	enableSyncGlowAnimationAtom,
 	highlightActiveWordAtom,
 	highlightErrorsAtom,
+	legacySpaceLabelsAtom,
 	showLineRomanizationAtom,
 	showLineTranslationAtom,
 	showTimestampsAtom,
@@ -60,7 +58,7 @@ import {
 	showFpsCounterAtom,
 	showRomanLinesAtom,
 	showTranslationLinesAtom,
-	spicyForceLineSyncedAtom,
+	spicyPreviewOffsetAtom,
 	spicySimpleLyricsModeAtom,
 	vsyncAtom,
 } from "../states/preview";
@@ -116,6 +114,14 @@ const editModeToggles: readonly ToggleRow[] = [
 		<TextEditStyle24Regular key="icon" />,
 		showWordRomanizationInputAtom,
 	],
+	[
+		"settings.appearance.advanced.legacySpaceLabels",
+		"Legacy space labels",
+		"settings.appearance.advanced.legacySpaceLabelsDesc",
+		"Show “Space ×N” instead of compact empty space cells.",
+		<Spacebar24Regular key="icon" />,
+		legacySpaceLabelsAtom,
+	],
 	// Behavior after the fields: what typing does, and where a project reopens.
 	[
 		"editModeTools.splitTypedLinesTitle",
@@ -151,14 +157,6 @@ const timeModeDisplayToggles: readonly ToggleRow[] = [
 		"Highlight the word that is playing right now.",
 		<Highlight24Regular key="icon" />,
 		highlightActiveWordAtom,
-	],
-	[
-		"ribbonBar.syncMode.enableGlowAnimation",
-		"Enable glow animation",
-		"settings.workflow.enableGlowAnimationDesc",
-		"Fill each word with a glow as it plays.",
-		<Sparkle24Regular key="icon" />,
-		enableSyncGlowAnimationAtom,
 	],
 	[
 		"settings.assistant.highlightErrors",
@@ -245,14 +243,6 @@ const previewToggles: readonly ToggleRow[] = [
 		"Match Spicy Lyrics' Simple Lyrics mode, with calmer word animations.",
 		<TextDescription24Regular key="icon" />,
 		spicySimpleLyricsModeAtom,
-	],
-	[
-		"ribbonBar.previewMode.forceLineRendering",
-		"Show as line-synced",
-		"settings.workflow.forceLineRenderingDesc",
-		"Show every line in the Spicy preview as line-synced, without word timing.",
-		<TextLineSpacing24Regular key="icon" />,
-		spicyForceLineSyncedAtom,
 	],
 	[
 		"ribbonBar.previewMode.instantFade",
@@ -346,6 +336,7 @@ export const WorkflowSettings = ({
 }) => {
 	const { t } = useTranslation();
 	const [fadeWidth, setFadeWidth] = useAtom(lyricWordFadeWidthAtom);
+	const [previewOffset, setPreviewOffset] = useAtom(spicyPreviewOffsetAtom);
 	const toggles = (rows: readonly ToggleRow[]) =>
 		rows.map(([titleKey, title, descKey, desc, icon, setting]) => (
 			<SettingRow
@@ -381,16 +372,6 @@ export const WorkflowSettings = ({
 					<Heading size="4">
 						{t("settings.group.syncAids", "Syncing aids")}
 					</Heading>
-					<SettingRow
-						icon={<Timeline24Regular />}
-						title={t("ribbonBar.syncMode.syncLevel", "Sync by")}
-						description={t(
-							"settings.workflow.syncLevelDesc",
-							"Word: time each word as you go. Line: time whole lines and spread their words out evenly, for a rough sync you fine-tune in the spectrogram.",
-						)}
-					>
-						<SyncLevelControl variant="segmented" />
-					</SettingRow>
 					<SettingRow
 						icon={<EyeOff24Regular />}
 						title={t("ribbonBar.syncMode.bgLyricSync", "Background lines")}
@@ -430,6 +411,27 @@ export const WorkflowSettings = ({
 						<SpicyBackgroundControl variant="segmented" />
 					</SettingRow>
 					{toggles(previewToggles)}
+					<SettingRow
+						icon={<Clock24Regular />}
+						title={t(
+							"settings.workflow.spicyPreviewOffset",
+							"Spicy preview offset",
+						)}
+						description={t(
+							"settings.workflow.spicyPreviewOffsetDesc",
+							"Milliseconds the Spicy preview runs ahead of the sound. The Spicy Lyrics extension runs about 100 ms ahead, so 100 makes the preview look like it.",
+						)}
+					>
+						<DraftNumberField
+							integer
+							step={10}
+							min={-1000}
+							max={1000}
+							value={previewOffset}
+							onCommit={setPreviewOffset}
+							style={{ width: 80 }}
+						/>
+					</SettingRow>
 					<SettingRow
 						icon={<ArrowAutofitWidth24Regular />}
 						title={t("ribbonBar.previewMode.fadeWidth", "Fade width")}

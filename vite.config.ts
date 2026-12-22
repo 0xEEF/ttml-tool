@@ -1,6 +1,6 @@
 import { exec } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
+import { readdirSync, readFileSync } from "node:fs";
+import { basename, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import react from "@vitejs/plugin-react";
 import jotaiDebugLabel from "jotai/babel/plugin-debug-label";
@@ -14,15 +14,14 @@ import { configDefaults } from "vitest/config";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
-const AMLL_LOCAL_PATH = resolve(
-	__dirname,
-	"./applemusic-like-lyrics-main/applemusic-like-lyrics-main",
-);
-const AMLL_LOCAL_EXISTS = existsSync(AMLL_LOCAL_PATH);
-
-process.env.AMLL_LOCAL_EXISTS = AMLL_LOCAL_EXISTS ? "true" : "false";
-
 const localePaths: string[] = [resolve(__dirname, "./src/i18n/locales")];
+
+const kuromojiDir = resolve(__dirname, "node_modules/kuromoji");
+const kuromojiDictDir = resolve(kuromojiDir, "dict");
+const kuromojiDictFiles = () =>
+	readdirSync(kuromojiDictDir).filter((name) => name.endsWith(".dat.gz"));
+/** The dictionary's licence (IPADIC asks for it with every copy) and kuromoji's. */
+const kuromojiNotices = ["NOTICE.md", "LICENSE-2.0.txt"];
 
 const plugins: Plugin[] = [
 	ConditionalCompile(),
@@ -77,6 +76,36 @@ const plugins: Plugin[] = [
 			}
 		},
 	},
+	{
+		// Kuromoji's Japanese dictionary, served from the package rather than
+		// kept in the repo. The app fetches it the first time it romanizes
+		// Japanese; desktop builds carry it, so that works offline.
+		name: "kuromoji-dict",
+		configureServer(server) {
+			server.middlewares.use("/kuromoji-dict/", (req, res, next) => {
+				const name = basename(req.url ?? "");
+				if (!kuromojiDictFiles().includes(name)) return next();
+				res.setHeader("Content-Type", "application/octet-stream");
+				res.end(readFileSync(resolve(kuromojiDictDir, name)));
+			});
+		},
+		generateBundle() {
+			for (const name of kuromojiDictFiles()) {
+				this.emitFile({
+					type: "asset",
+					fileName: `kuromoji-dict/${name}`,
+					source: readFileSync(resolve(kuromojiDictDir, name)),
+				});
+			}
+			for (const name of kuromojiNotices) {
+				this.emitFile({
+					type: "asset",
+					fileName: `kuromoji-dict/${name}`,
+					source: readFileSync(resolve(kuromojiDir, name)),
+				});
+			}
+		},
+	},
 ];
 
 export default defineConfig({
@@ -114,7 +143,7 @@ export default defineConfig({
 		},
 		strictPort: true,
 	},
-	envPrefix: ["VITE_", "TAURI_", "AMLL_", "SENTRY_"],
+	envPrefix: ["VITE_", "TAURI_", "SENTRY_"],
 	build: {
 		target:
 			process.env.TAURI_ENV_PLATFORM === "windows" ? "chrome105" : "safari15",
@@ -122,32 +151,10 @@ export default defineConfig({
 		sourcemap: true,
 	},
 	resolve: {
-		alias: Object.assign<Record<string, string>, Record<string, string>>(
-			{
-				$: resolve(__dirname, "src"),
-				url: resolve(__dirname, "src/utils/url-shim.ts"),
-			},
-			AMLL_LOCAL_EXISTS
-				? {
-						"@applemusic-like-lyrics/core": resolve(
-							AMLL_LOCAL_PATH,
-							"packages/core/src",
-						),
-						"@applemusic-like-lyrics/react": resolve(
-							AMLL_LOCAL_PATH,
-							"packages/react/src",
-						),
-						"@applemusic-like-lyrics/lyric": resolve(
-							AMLL_LOCAL_PATH,
-							"packages/lyric/src",
-						),
-						"@applemusic-like-lyrics/ttml": resolve(
-							AMLL_LOCAL_PATH,
-							"packages/ttml/src",
-						),
-					}
-				: {},
-		),
+		alias: {
+			$: resolve(__dirname, "src"),
+			url: resolve(__dirname, "src/utils/url-shim.ts"),
+		},
 		dedupe: ["react", "react-dom"],
 	},
 	worker: {
@@ -174,5 +181,9 @@ export default defineConfig({
 			// Session worktrees are full checkouts of the repo.
 			".claude/**",
 		],
+		// Node 25+ ships its own localStorage global, which is undefined without
+		// --localstorage-file and hides jsdom's, so atomWithStorage atoms lose
+		// what tests set. Turn Node's off so jsdom's is used.
+		execArgv: ["--no-experimental-webstorage"],
 	},
 });

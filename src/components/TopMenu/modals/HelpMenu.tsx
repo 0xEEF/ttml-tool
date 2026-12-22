@@ -23,9 +23,13 @@ const HelpMenuItems = () => {
 	return (
 		<>
 			<CommandPaletteMenuItem />
+			{item(MENU_ACTIONS.keyboardShortcuts)}
 			{item(MENU_ACTIONS.startGuide)}
 			{item(MENU_ACTIONS.github)}
 			{item(MENU_ACTIONS.guides)}
+			<DropdownMenu.Separator />
+			{item(MENU_ACTIONS.reportProblem)}
+			{item(MENU_ACTIONS.suggestSomething)}
 			<DropdownMenu.Separator />
 			{item(MENU_ACTIONS.changelog)}
 			<DropdownMenu.Separator />

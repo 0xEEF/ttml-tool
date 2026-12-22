@@ -1,5 +1,765 @@
 [
 	{
+		"version": "0.26.0",
+		"summary": "Appearance, fonts, sections",
+		"color": "blue",
+		"date": "2026-12-16",
+		"entries": [
+			{
+				"type": "feature",
+				"title": "Start a section from Time mode",
+				"body": "Right-click a line and pick **Start section here** without switching back to Edit mode",
+				"highlight": false
+			},
+			{
+				"type": "change",
+				"title": "Change the whole look in one click",
+				"body": "Appearance opens on looks, accent, background and font, and each font in the list shows in its own typeface",
+				"highlight": true
+			},
+			{
+				"type": "change",
+				"title": "Japanese romanization writes を as o",
+				"body": "Auto-romanized lines now read the particle as it sounds, so you get \"nani o\" instead of \"nani wo\"",
+				"highlight": false
+			},
+			{
+				"type": "change",
+				"title": "Only verses are numbered",
+				"body": "New sections are named Chorus, Bridge and so on, while verses keep Verse 1, Verse 2",
+				"highlight": false
+			},
+			{
+				"type": "change",
+				"title": "Instrumental is no longer a section type",
+				"body": "An instrumental has no sung lines, so the type picker leaves it out; sections that have it keep it",
+				"highlight": false
+			},
+			{
+				"type": "fix",
+				"title": "Large fonts can be imported",
+				"body": "Fonts over about 4 MB, like SF Pro, now import instead of doing nothing, and stay after a restart",
+				"highlight": false
+			},
+			{
+				"type": "fix",
+				"title": "Image background without an image stays solid",
+				"body": "Choosing Image before picking a file no longer turns panels see-through over an empty background",
+				"highlight": false
+			},
+			{
+				"type": "fix",
+				"title": "Playhead stays steady while following at high zoom",
+				"body": "The playhead, its handle, the ruler and the hover line no longer jump around while the view scrolls with the song",
+				"highlight": false
+			},
+			{
+				"type": "fix",
+				"title": "Type a section name right after starting it",
+				"body": "The name box now takes focus when you open it from a right-click or section menu, so Enter saves it",
+				"highlight": false
+			}
+		]
+	},
+	{
+		"version": "0.25.0",
+		"summary": "Restore, nudge, copy as text",
+		"color": "green",
+		"date": "2026-12-05",
+		"entries": [
+			{
+				"type": "feature",
+				"title": "Pick up unsaved work after reopening",
+				"body": "A prompt brings back your lyrics, file name and audio; desktop can restore it automatically",
+				"highlight": true
+			},
+			{
+				"type": "feature",
+				"title": "Nudge timings with the keyboard",
+				"body": "`,` and `.` move a word's start or a line, `-` and `=` its end, with `Shift` for 10 times as far and `Alt` for 1 ms",
+				"highlight": true
+			},
+			{
+				"type": "feature",
+				"title": "Copy lyrics as plain text or for Genius",
+				"body": "**File › Copy as text** shows an editable preview with headers, background vocals and translations as you pick",
+				"highlight": true
+			},
+			{
+				"type": "feature",
+				"title": "Combine words while syncing",
+				"body": "In Time mode, Shift+click words in a line and right-click **Combine words**; syncing carries on from the combined word",
+				"highlight": true
+			},
+			{
+				"type": "feature",
+				"title": "Spicy preview offset",
+				"body": "Match the preview to how the Spicy Lyrics extension draws it, in Preferences",
+				"highlight": false
+			},
+			{
+				"type": "feature",
+				"title": "Section headers read in more languages",
+				"body": "Headers like [Coro], [Куплет 1], [Nakarat] or [副歌] get the right section type, following Genius's own spellings",
+				"highlight": false
+			},
+			{
+				"type": "feature",
+				"title": "Keyboard shortcuts in the Help menu",
+				"body": "Help opens the shortcut list directly, and the Next key's name now says it ends the word and starts the next one",
+				"highlight": false
+			},
+			{
+				"type": "change",
+				"title": "Import processes pasted lyrics for new users",
+				"body": "Lyrics you paste or pick are split into words right away, with **Undo** on the toast and a checkbox to turn it off",
+				"highlight": false
+			},
+			{
+				"type": "change",
+				"title": "Removed the hidden end-time link",
+				"body": "Clicking a line's end time in Time mode no longer ties it to the next line's start, which also fixes its double undo",
+				"highlight": false
+			},
+			{
+				"type": "change",
+				"title": "The restore offer stops after two showings",
+				"body": "The same autosave is offered twice, then left alone until you have newer unsaved work",
+				"highlight": false
+			},
+			{
+				"type": "change",
+				"title": "Removed the glow animation setting",
+				"body": "The word that is playing now shows a plain highlight, and selected lines use a fill instead of a side stripe",
+				"highlight": false
+			},
+			{
+				"type": "change",
+				"title": "TTML checklist is now Songs to sync",
+				"body": "Same list of songs you plan to sync, under a name that says what it is, and the old name still finds it",
+				"highlight": false
+			},
+			{
+				"type": "change",
+				"title": "The offer to restore your last session closes on its own",
+				"body": "It goes away after 15 seconds or once you start writing, and asks again next time since nothing was thrown away",
+				"highlight": false
+			},
+			{
+				"type": "fix",
+				"title": "Copy timings lands where you paste it",
+				"body": "Copied timings start at the target line and keep their gaps; Escape cancels the paste",
+				"highlight": false
+			},
+			{
+				"type": "fix",
+				"title": "Undo goes back 200 steps",
+				"body": "Undo used to stop after 9 steps; now it covers a long stretch of syncing, and Undo and Redo grey out when empty",
+				"highlight": false
+			},
+			{
+				"type": "fix",
+				"title": "Undo puts the sync cursor back",
+				"body": "After Undo or Redo the cursor returns to the word you took back, so the next key press lands where you expect",
+				"highlight": true
+			},
+			{
+				"type": "fix",
+				"title": "Confirm before permanent resets and deletes",
+				"body": "Reset theme and deleting appearance or EQ presets ask first, and Process lyrics keeps settings when nothing changes",
+				"highlight": false
+			},
+			{
+				"type": "fix",
+				"title": "End no longer jumps to the start of the song",
+				"body": "When the word has no time yet, `End`, `Home` and the move-and-play keys keep the playhead where it is",
+				"highlight": false
+			},
+			{
+				"type": "fix",
+				"title": "Import search reports real errors",
+				"body": "A failed search says why instead of \"No results\", Enter can't start a second search, and saving a Genius token runs it",
+				"highlight": false
+			},
+			{
+				"type": "fix",
+				"title": "Inline editors cancel and commit consistently",
+				"body": "Escape now cancels timestamp and romanization edits, IME confirm no longer commits early, and empty words aren't added",
+				"highlight": false
+			},
+			{
+				"type": "fix",
+				"title": "Number fields let you finish typing",
+				"body": "Autosave interval, sync offset and spectrogram stops no longer snap to a value while you type",
+				"highlight": false
+			},
+			{
+				"type": "fix",
+				"title": "Opening a file with no lyrics keeps your work",
+				"body": "A broken or empty file now shows an error before anything is replaced, and New asks first when lyrics are loaded",
+				"highlight": false
+			},
+			{
+				"type": "fix",
+				"title": "Selecting a line no longer moves it away",
+				"body": "The line you click stays under the cursor instead of sliding up when the previous line closes its extra rows",
+				"highlight": false
+			},
+			{
+				"type": "fix",
+				"title": "Shortcuts behave around dialogs and the recorder",
+				"body": "Space and arrows stay in open dialogs, the recorder skips lone modifiers and stops on blur",
+				"highlight": false
+			},
+			{
+				"type": "fix",
+				"title": "Clicking the spectrogram no longer nudges timing",
+				"body": "Words, lines and edges move only after a short drag, and `Escape` cancels a drag in progress, in the list too",
+				"highlight": true
+			},
+			{
+				"type": "fix",
+				"title": "Sync offset is right in Firefox",
+				"body": "The playhead ran about 40 ms ahead of the sound there because the output delay was left out",
+				"highlight": false
+			},
+			{
+				"type": "fix",
+				"title": "Syllable splits follow the song's language",
+				"body": "Import and Auto segment no longer split English like \"enou/gh\" or \"tru/st\" with another language's rules",
+				"highlight": false
+			},
+			{
+				"type": "fix",
+				"title": "A custom accent no longer tints everything",
+				"body": "Gray text, borders and placeholders keep their color, new custom accents start lavender instead of error red",
+				"highlight": false
+			},
+			{
+				"type": "fix",
+				"title": "Romanization reads like Spicy Lyrics",
+				"body": "Korean reads by sound, Japanese groups words the way lyrics write them, and each sentence starts with a capital",
+				"highlight": false
+			},
+			{
+				"type": "fix",
+				"title": "Apply timings works across differently split sections",
+				"body": "A synced chorus split into syllables now copies its timings to a repeat that is split differently or not split yet",
+				"highlight": false
+			},
+			{
+				"type": "fix",
+				"title": "Less jumping around while you work",
+				"body": "The ribbon keeps one height in every mode, Time mode loses the gap above line 1, and preview notices float",
+				"highlight": false
+			},
+			{
+				"type": "fix",
+				"title": "Line selection follows normal rules",
+				"body": "Shift-click selects a range that can shrink, Cmd-click toggles on macOS, and deleting lines clears their selection",
+				"highlight": false
+			},
+			{
+				"type": "fix",
+				"title": "Shortcut recorder keeps a modifier you already hold",
+				"body": "Pressing Ctrl before the recorder starts listening no longer saves Ctrl+P as plain P",
+				"highlight": false
+			},
+			{
+				"type": "fix",
+				"title": "Syncing no longer animates lines and words",
+				"body": "Selection and highlights change at once while you sync, and the line list jumps instead of gliding with reduced motion",
+				"highlight": false
+			},
+			{
+				"type": "fix",
+				"title": "Timing overview keeps every word visible",
+				"body": "Long word groups now wrap inside narrow timing panels instead of hiding their last words",
+				"highlight": false
+			},
+			{
+				"type": "fix",
+				"title": "Background duet lines show on the duet side in text editing",
+				"body": "Import and Edit as text now show background duet lines and duet translations on the right, as they will import",
+				"highlight": false
+			},
+			{
+				"type": "fix",
+				"title": "Messages show above open windows",
+				"body": "Notices from a dialog, like Import's, used to appear behind it and now sit on top where you can read and click them",
+				"highlight": false
+			},
+			{
+				"type": "fix",
+				"title": "Messages stay out of the way",
+				"body": "Toasts sit below the title bar on a solid background, and Play without audio asks you to load a file",
+				"highlight": false
+			}
+		]
+	},
+	{
+		"version": "0.24.1",
+		"summary": "Linux and macOS fixes",
+		"color": "ruby",
+		"date": "2026-11-20",
+		"entries": [
+			{
+				"type": "fix",
+				"title": "Project audio loads again on Linux and macOS",
+				"body": "The desktop app no longer fails with a SharedArrayBuffer error when opening a song",
+				"highlight": true
+			},
+			{
+				"type": "fix",
+				"title": "Dropping files on the window works on Linux",
+				"body": "Dropped audio and lyric files open instead of replacing the app with the file's text",
+				"highlight": true
+			},
+			{
+				"type": "fix",
+				"title": "Play waits while you drag the playhead",
+				"body": "Pressing play mid-drag starts playback from where you let go instead of playing under the pointer",
+				"highlight": false
+			},
+			{
+				"type": "fix",
+				"title": "Scrub audio plays on Linux and macOS",
+				"body": "Dragging the playhead now plays the song on the desktop app there too",
+				"highlight": false
+			}
+		]
+	},
+	{
+		"version": "0.24.0",
+		"summary": "Scrub by ear, system accent",
+		"color": "teal",
+		"date": "2026-11-18",
+		"entries": [
+			{
+				"type": "feature",
+				"title": "Hear the song while you drag the playhead",
+				"body": "Drag in the audio bar or spectrogram to find a syllable by ear, even while paused, or turn it off in Preferences",
+				"highlight": true
+			},
+			{
+				"type": "feature",
+				"title": "Set how far the arrow keys seek",
+				"body": "Pick the jump length next to the seek shortcuts in **Shortcuts**, and hold `←` or `→` to keep seeking",
+				"highlight": true
+			},
+			{
+				"type": "feature",
+				"title": "Log and mel frequency scales for the spectrogram",
+				"body": "Pick **Frequency scale** in the spectrogram settings to stretch out the low end where voices sit",
+				"highlight": true
+			},
+			{
+				"type": "feature",
+				"title": "Zoom the spectrogram out to the whole song",
+				"body": "Ctrl+scroll out until the whole song fits, with line numbers on the bars, so far-away parts are one zoom away",
+				"highlight": false
+			},
+			{
+				"type": "feature",
+				"title": "Follow your system accent color",
+				"body": "Turn on **Follow the system accent** in Appearance and the app changes color with Windows, macOS or your Linux desktop",
+				"highlight": true
+			},
+			{
+				"type": "feature",
+				"title": "Voice range and steadier detail in the spectrogram",
+				"body": "Pick Voice under **Top frequency** to show up to 8 kHz, and zoomed-out views now keep short peaks while you scroll",
+				"highlight": false
+			},
+			{
+				"type": "change",
+				"title": "Play selection works on any selected word",
+				"body": "The play selection shortcuts now play words picked in the editor too, and several selected words play as one stretch",
+				"highlight": false
+			},
+			{
+				"type": "change",
+				"title": "New default keys for playing words",
+				"body": "New installs play selections with `Z` `X` `C` and step and play with `Q` `E`; your current keys stay as they are",
+				"highlight": false
+			},
+			{
+				"type": "fix",
+				"title": "Sharper spectrogram with readable harmonics",
+				"body": "Loud parts no longer wash out to white, and the new default Inferno colors show each harmonic as its own line",
+				"highlight": true
+			},
+			{
+				"type": "fix",
+				"title": "AppImage runs natively on Wayland",
+				"body": "On Wayland desktops it no longer goes through XWayland, which made it slow on NVIDIA and scaled screens",
+				"highlight": true
+			},
+			{
+				"type": "fix",
+				"title": "Genius lyrics retry when Cloudflare blocks them",
+				"body": "Imports and romanized lookups try again on their own, then link to the song page if Genius keeps blocking the request",
+				"highlight": false
+			},
+			{
+				"type": "fix",
+				"title": "Process lyrics asks you to check joined ad-libs",
+				"body": "Ad-libs from between words now continue in lowercase, and a dialog lets you fix names, capitals and commas",
+				"highlight": true
+			},
+			{
+				"type": "fix",
+				"title": "Clearer failed updates on macOS",
+				"body": "A Mac copy opened from the disk image now says to move it to Applications, and a failed update shows why",
+				"highlight": false
+			},
+			{
+				"type": "fix",
+				"title": "Smoother Spicy preview with lighter effects",
+				"body": "Lighter effects drops the preview's top and bottom fade, which Linux redrew every frame",
+				"highlight": false
+			},
+			{
+				"type": "fix",
+				"title": "Smoother sound when dragging the playhead slowly",
+				"body": "A slow, pixel-by-pixel drag no longer chops the sound into grains between steps",
+				"highlight": false
+			},
+			{
+				"type": "fix",
+				"title": "Lighter playhead during playback",
+				"body": "The spectrogram playhead moves without redrawing the page each frame, which helps most on Linux",
+				"highlight": false
+			}
+		]
+	},
+	{
+		"version": "0.23.0",
+		"summary": "Beta channel",
+		"color": "orange",
+		"date": "2026-11-08",
+		"entries": [
+			{
+				"type": "feature",
+				"title": "Beta updates",
+				"body": "Turn on **Beta updates** in **About** to get new versions a few days early, with a Beta tag in the top bar",
+				"highlight": true
+			},
+			{
+				"type": "feature",
+				"title": "Update notices for Flatpak and Linux packages",
+				"body": "Flatpak, .deb, .rpm and Arch installs now say when a new version is out and open its download page",
+				"highlight": false
+			},
+			{
+				"type": "feature",
+				"title": "Report a problem from the Help menu",
+				"body": "Opens a GitHub issue with your version, system and recent errors filled in, or copies them for the Discord forum",
+				"highlight": true
+			},
+			{
+				"type": "feature",
+				"title": "Bring your data to the beta website",
+				"body": "**Bring my data from stable** copies your projects and settings to the beta site, without overwriting anything there",
+				"highlight": false
+			},
+			{
+				"type": "change",
+				"title": "A clearer About page",
+				"body": "**About** opens with your version and a Check for updates button, and the credits fold away until you need them",
+				"highlight": true
+			},
+			{
+				"type": "fix",
+				"title": "AppImage updates install again",
+				"body": "The AppImage was changed after signing, so the app rejected its own updates",
+				"highlight": true
+			},
+			{
+				"type": "fix",
+				"title": "Update notes show what changed",
+				"body": "The update card in **About** lists the new version's changes like the changelog, instead of placeholder text",
+				"highlight": false
+			}
+		]
+	},
+	{
+		"version": "0.22.1",
+		"summary": "Romaji and lyric list fixes",
+		"color": "violet",
+		"date": "2026-11-05",
+		"entries": [
+			{
+				"type": "fix",
+				"title": "Kanji get the right part of the romaji",
+				"body": "Romaji over a run of kanji follows each kanji's reading, like 赤信号 as aka|shin|gou and ご機嫌伺い as go|ki|gen|ukaga|i",
+				"highlight": false
+			},
+			{
+				"type": "fix",
+				"title": "Japanese splits keep quotes and っ right",
+				"body": "「 goes on the word after it, no more lone っ parts, and pasted romaji fits every kanji and づ written as dzu",
+				"highlight": false
+			},
+			{
+				"type": "fix",
+				"title": "Lyric list no longer twitches at section starts",
+				"body": "The list could keep jumping on its own around the first line of a section, especially after selecting a line",
+				"highlight": true
+			},
+			{
+				"type": "fix",
+				"title": "Pasted romaji leaves English words alone",
+				"body": "English words in a pasted romanized page no longer get romaji, and English-only background lines get no romanized line",
+				"highlight": false
+			},
+			{
+				"type": "fix",
+				"title": "Space before opening quotes in romaji",
+				"body": "On-device romanization puts a space before 「 and 『 inside a line, like Fujouri \"shikata, instead of gluing them on",
+				"highlight": false
+			}
+		]
+	},
+	{
+		"version": "0.22.0",
+		"summary": "Romanization and metadata",
+		"color": "cyan",
+		"date": "2026-11-02",
+		"entries": [
+			{
+				"type": "feature",
+				"title": "Romanization runs on your device",
+				"body": "Kanji are read in context like Spicy Lyrics Mobile, nothing is sent online, and Cyrillic and Greek lyrics work too",
+				"highlight": true
+			},
+			{
+				"type": "feature",
+				"title": "Find songwriters on MusicBrainz and Genius",
+				"body": "Shows each source's credits with real names, works without a Genius token, and adds names instead of replacing them",
+				"highlight": true
+			},
+			{
+				"type": "feature",
+				"title": "Romanize from a lyric page",
+				"body": "Paste a romanized page like Genius's into **Romanization...** to fill every word, keeping its spacing and punctuation",
+				"highlight": true
+			},
+			{
+				"type": "feature",
+				"title": "Find a song's romanized page on Genius",
+				"body": "**Find on Genius** in **Romanization...** fills the page box with the song's romanized lyrics, ready to check and apply",
+				"highlight": false
+			},
+			{
+				"type": "feature",
+				"title": "Arch Linux package",
+				"body": "Releases include a .pkg.tar.zst for Arch and its derivatives, installed with pacman and using your system's WebKitGTK",
+				"highlight": false
+			},
+			{
+				"type": "change",
+				"title": "One place for romanization",
+				"body": "**Romanization...** romanizes the whole song or chosen lines, shows how much is done and asks before replacing anything",
+				"highlight": true
+			},
+			{
+				"type": "change",
+				"title": "Japanese splits into words, then syllables",
+				"body": "**Process lyrics** splits Japanese into words and **Split syllables** by sound; **Auto segment** offers both",
+				"highlight": true
+			},
+			{
+				"type": "change",
+				"title": "Japanese auto split follows the sound",
+				"body": "Parts now match what's sung, like koo|hii and is|sho, with sounds like kai kept in one part",
+				"highlight": true
+			},
+			{
+				"type": "change",
+				"title": "Simpler Edit metadata dialog",
+				"body": "Songwriters come first, names are tags you add with `Enter`, and the optional song details are folded away",
+				"highlight": true
+			},
+			{
+				"type": "change",
+				"title": "Japanese romaji is written like Genius",
+				"body": "Lines read like Kimi no namae wo yonde ita, with gaps between words and long vowels spelled out",
+				"highlight": false
+			},
+			{
+				"type": "change",
+				"title": "Importing lyrics adds songwriters from MusicBrainz too",
+				"body": "Works for LRCLIB and Genius picks, uses real names, and adds to your songwriters instead of replacing them",
+				"highlight": false
+			},
+			{
+				"type": "change",
+				"title": "One Replace row in the word menu",
+				"body": "Replace word and Replace romanization share a row of icon buttons, and Split into syllables (romanized) is gone",
+				"highlight": false
+			},
+			{
+				"type": "fix",
+				"title": "Website asks the browser to keep your projects",
+				"body": "The website asks for persistent storage when it first saves a project, so browsers are less likely to clear your history",
+				"highlight": false
+			},
+			{
+				"type": "fix",
+				"title": "Kanji-only lines romanize as Japanese",
+				"body": "The language is picked for the whole song, so a Japanese line without kana no longer comes out in pinyin",
+				"highlight": false
+			},
+			{
+				"type": "fix",
+				"title": "Romanized Spicy preview keeps word gaps",
+				"body": "Romaji under Japanese splits into words in the Spicy preview like Spicy Lyrics, including background vocals",
+				"highlight": false
+			},
+			{
+				"type": "fix",
+				"title": "Splitting a word keeps its romanization",
+				"body": "Each part takes its share, like issho ni over いっ|しょ|に, instead of the romanization being dropped",
+				"highlight": false
+			},
+			{
+				"type": "fix",
+				"title": "Combining words keeps their romanization",
+				"body": "**Combine words** joins the parts' romanization instead of dropping it, keeping the space between words",
+				"highlight": false
+			},
+			{
+				"type": "fix",
+				"title": "Genius imports drop the page title line",
+				"body": "Lyrics from Genius no longer start with a line or section made from the page title, like [Artist「Song」歌詞]",
+				"highlight": false
+			},
+			{
+				"type": "fix",
+				"title": "Spicy preview grows split Japanese words like Spicy Lyrics",
+				"body": "Syllables of an unspaced line now grow toward each other from the word's edges, as in Spicy Lyrics, and still wrap",
+				"highlight": false
+			}
+		]
+	},
+	{
+		"version": "0.21.0",
+		"summary": "Sections and file opening",
+		"color": "iris",
+		"date": "2026-11-02",
+		"entries": [
+			{
+				"type": "feature",
+				"title": "Clear the timing of selected words or lines",
+				"body": "Clear word/syllable timestamps runs from Ctrl+K in Edit or Time mode or from a key, and undo brings the times back",
+				"highlight": false
+			},
+			{
+				"type": "feature",
+				"title": "Open .ttml files from your file manager",
+				"body": "The desktop app registers .ttml files, so double-clicking one opens it, in the window you already have open",
+				"highlight": true
+			},
+			{
+				"type": "feature",
+				"title": "Sections are simpler to edit and move",
+				"body": "Click a section's name to rename it, drag its header to move it, and copy a chorus's timing with **Apply timings**",
+				"highlight": true
+			},
+			{
+				"type": "feature",
+				"title": "Split and replace words in Time mode",
+				"body": "Right-click a word while syncing to split it at the playhead or replace it, without going back to Edit mode",
+				"highlight": false
+			},
+			{
+				"type": "change",
+				"title": "Line role actions work in Time mode",
+				"body": "Mark background or duet, swap and combine words in Time mode from Ctrl+K, a shortcut or the right-click menu",
+				"highlight": false
+			},
+			{
+				"type": "change",
+				"title": "Sync by is gone from the Time ribbon and settings",
+				"body": "Its Line setting spread words across each line and still saved word timing, so it didn't make line-synced lyrics",
+				"highlight": false
+			},
+			{
+				"type": "change",
+				"title": "Show as line-synced is gone from the preview",
+				"body": "It only changed how the preview drew lines, not what the file saves",
+				"highlight": false
+			},
+			{
+				"type": "fix",
+				"title": "Restarting after an update opens the new version",
+				"body": "The app now restarts on its own after installing an update, and Restart Application no longer reopens the old version",
+				"highlight": true
+			},
+			{
+				"type": "fix",
+				"title": "Import keeps hyphenated words whole",
+				"body": "Hyphenated words are only split when Process lyrics splits them, not on every import",
+				"highlight": false
+			},
+			{
+				"type": "fix",
+				"title": "Word-synced songs of one-word lines save as Word timing",
+				"body": "They were saved as line-synced, so Spicy Lyrics ignored their word timing; line-synced files still save as Line",
+				"highlight": false
+			},
+			{
+				"type": "fix",
+				"title": "Saving keeps romaji word gaps and translation language",
+				"body": "Spaces between romanized syllables stay when you save, and translations are tagged English instead of Chinese by default",
+				"highlight": false
+			},
+			{
+				"type": "fix",
+				"title": "Dragging no longer gets stuck on selected text",
+				"body": "Selected text can't start a stray drag that stops lines, words and the spectrogram from dragging anymore",
+				"highlight": false
+			},
+			{
+				"type": "fix",
+				"title": "Replace romanization matches words like Combine",
+				"body": "Applying to all now ignores case and edge punctuation by default, so \"you,\" gets the same romanization as \"You\"",
+				"highlight": false
+			},
+			{
+				"type": "fix",
+				"title": "Smooth scrolling while you sync",
+				"body": "Syncing while the line list is still scrolling no longer makes it stop and jerk forward",
+				"highlight": false
+			},
+			{
+				"type": "fix",
+				"title": "Typed lines always split at hyphens",
+				"body": "With \"Split typed lines\" on, typing into any line splits at hyphens, even words with a learned split",
+				"highlight": false
+			},
+			{
+				"type": "fix",
+				"title": "Unsynced lines no longer all look active",
+				"body": "Before playback, lines with no timing were highlighted as playing, so every line in a fresh import looked selected",
+				"highlight": false
+			},
+			{
+				"type": "fix",
+				"title": "Full outline on selected syllables",
+				"body": "A selected syllable's outline is no longer hidden by the syllable next to it or by its romanization field",
+				"highlight": false
+			},
+			{
+				"type": "fix",
+				"title": "Line edge handles sit evenly on the spectrogram",
+				"body": "Where two lines meet the bars sit the same distance from the seam, and a line's end bar stays inside its corner",
+				"highlight": false
+			}
+		]
+	},
+	{
 		"version": "0.20.1",
 		"summary": "Flatpak and latency fixes",
 		"color": "blue",

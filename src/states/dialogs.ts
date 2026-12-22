@@ -33,6 +33,8 @@ export const confirmDialogAtom = atom<{
 	description: string;
 	confirmText?: string;
 	cancelText?: string;
+	/** Red confirm button, for deletes and resets that can't be undone. */
+	destructive?: boolean;
 	onConfirm?: () => void;
 	onCancel?: () => void;
 }>({
@@ -41,14 +43,16 @@ export const confirmDialogAtom = atom<{
 	description: "",
 });
 export const historyRestoreDialogAtom = atom(false);
-export const geniusSearchDialogAtom = atom(false);
+export const songwriterFinderDialogAtom = atom(false);
+export const copyAsTextDialogAtom = atom(false);
 /** Write `true` to open Preferences on the Changelog page. */
 export const changelogDialogAtom = atom(null, (_get, set, open: boolean) => {
 	if (!open) return;
 	set(settingsTabAtom, "changelog");
 	set(settingsDialogAtom, true);
 });
-export const fontSelectionDialogAtom = atom(false);
+/** Which report Help › Report a problem / Suggest something has open. */
+export const reportDialogAtom = atom<"problem" | "suggestion" | null>(null);
 export const projectsDialogAtom = atom(false);
 export const timeShiftPreviewOffsetAtom = atom(0);
 export const timeShiftPreviewActiveAtom = atom(false);

@@ -15,7 +15,6 @@ import classNames from "classnames";
 import { ROLE_COLORS, SlIcon } from "$/components/SlIcon";
 import { ToolMode } from "$/states/main.ts";
 import styles from "../index.module.css";
-import { LineSectionHeader } from "./line-section-header.tsx";
 import { LineTimingControls } from "./line-timing-controls.tsx";
 import { LineWordRow } from "./line-word-row.tsx";
 import { SubLineEdit } from "./sub-line-edit";
@@ -33,12 +32,6 @@ export function LineContent({
 	showTimestamps,
 	showEndTimeAsDuration,
 	store,
-	activeSection,
-	sectionActionsEnabled,
-	activeGeniusHeader,
-	customHeaderColor,
-	isSectionStart,
-	categoryColor,
 	wordsContainerRef,
 	displayNumber,
 	showWordRomanizationInput,
@@ -52,8 +45,6 @@ export function LineContent({
 	endTimeRef,
 	enableInsert,
 	toggleInsert,
-	endTimeLinked,
-	onToggleEndTimeLink,
 }: Pick<
 	LyricLineViewState,
 	| "lineAtom"
@@ -67,12 +58,6 @@ export function LineContent({
 	| "showTimestamps"
 	| "showEndTimeAsDuration"
 	| "store"
-	| "activeSection"
-	| "sectionActionsEnabled"
-	| "activeGeniusHeader"
-	| "customHeaderColor"
-	| "isSectionStart"
-	| "categoryColor"
 	| "wordsContainerRef"
 	| "displayNumber"
 	| "showWordRomanizationInput"
@@ -86,8 +71,6 @@ export function LineContent({
 	| "endTimeRef"
 	| "enableInsert"
 	| "toggleInsert"
-	| "endTimeLinked"
-	| "onToggleEndTimeLink"
 >) {
 	return (
 		<>
@@ -130,21 +113,6 @@ export function LineContent({
 					toolMode === ToolMode.Sync && styles.sync,
 				)}
 			>
-				{
-					<LineSectionHeader
-						lineIndex={lineIndex}
-						t={t}
-						toolMode={toolMode}
-						editLyricLines={editLyricLines}
-						store={store}
-						activeSection={activeSection}
-						sectionActionsEnabled={sectionActionsEnabled}
-						activeGeniusHeader={activeGeniusHeader}
-						customHeaderColor={customHeaderColor}
-						isSectionStart={isSectionStart}
-						categoryColor={categoryColor}
-					/>
-				}
 				<LineWordRow
 					lineIndex={lineIndex}
 					t={t}
@@ -154,10 +122,6 @@ export function LineContent({
 					editLyricLines={editLyricLines}
 					showTimestamps={showTimestamps}
 					store={store}
-					activeGeniusHeader={activeGeniusHeader}
-					customHeaderColor={customHeaderColor}
-					isSectionStart={isSectionStart}
-					categoryColor={categoryColor}
 					wordsContainerRef={wordsContainerRef}
 					showWordRomanizationInput={showWordRomanizationInput}
 					wordTexts={wordTexts}
@@ -210,8 +174,6 @@ export function LineContent({
 					showEndTimeAsDuration={showEndTimeAsDuration}
 					startTimeRef={startTimeRef}
 					endTimeRef={endTimeRef}
-					endTimeLinked={endTimeLinked}
-					onToggleEndTimeLink={onToggleEndTimeLink}
 				/>
 			}
 		</>

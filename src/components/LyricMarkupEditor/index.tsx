@@ -6,18 +6,14 @@ import {
 	Flex,
 	IconButton,
 	Popover,
-	Select,
 	Text,
 	TextField,
 } from "@radix-ui/themes";
 import { useAtom } from "jotai";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { SectionCategorySelect } from "$/components/SectionCategorySelect";
 import { SlIcon } from "$/components/SlIcon";
-import {
-	LYRIC_SECTION_CATEGORIES,
-	type LyricSectionCategory,
-} from "$/types/ttml";
 import {
 	callbacksFacet,
 	dispatchInPlace,
@@ -89,6 +85,7 @@ export function LyricMarkupEditor({
 	ariaLabel,
 	placeholder,
 	tools,
+	textOnly = false,
 }: {
 	value: string;
 	onChange: (value: string) => void;
@@ -96,6 +93,8 @@ export function LyricMarkupEditor({
 	ariaLabel: string;
 	placeholder?: string;
 	tools?: LyricMarkupTool[];
+	/** Text that never goes back into lines: no role or syllable buttons, no hint. */
+	textOnly?: boolean;
 }) {
 	const { t } = useTranslation();
 	const wrapperRef = useRef<HTMLDivElement>(null);
@@ -332,39 +331,43 @@ export function LyricMarkupEditor({
 				role="toolbar"
 				aria-label={t("lyricMarkup.toolbar", "Line tools")}
 			>
-				<IconButton
-					size="1"
-					variant="ghost"
-					color="gray"
-					disabled={!prefixesOn || !format.bgLyricPrefix}
-					aria-label={t("lyricMarkup.background", "Background line")}
-					title={`${t("lyricMarkup.background", "Background line")} (Alt+B)`}
-					onClick={() => run(toggleLinePrefix("background"))}
-				>
-					<SlIcon name="background" className={styles.roleBackground} />
-				</IconButton>
-				<IconButton
-					size="1"
-					variant="ghost"
-					color="gray"
-					disabled={!prefixesOn || !format.duetLyricPrefix}
-					aria-label={t("lyricMarkup.duet", "Duet line")}
-					title={`${t("lyricMarkup.duet", "Duet line")} (Alt+D)`}
-					onClick={() => run(toggleLinePrefix("duet"))}
-				>
-					<SlIcon name="duet" className={styles.roleDuet} />
-				</IconButton>
-				<IconButton
-					size="1"
-					variant="ghost"
-					color="gray"
-					disabled={!format.wordSeparator}
-					aria-label={t("lyricMarkup.split", "Split or join syllable")}
-					title={`${t("lyricMarkup.split", "Split or join syllable")} (Alt+S)`}
-					onClick={() => run(splitOrJoin)}
-				>
-					<TextWordCountRegular />
-				</IconButton>
+				{!textOnly && (
+					<>
+						<IconButton
+							size="1"
+							variant="ghost"
+							color="gray"
+							disabled={!prefixesOn || !format.bgLyricPrefix}
+							aria-label={t("lyricMarkup.background", "Background line")}
+							title={`${t("lyricMarkup.background", "Background line")} (Alt+B)`}
+							onClick={() => run(toggleLinePrefix("background"))}
+						>
+							<SlIcon name="background" className={styles.roleBackground} />
+						</IconButton>
+						<IconButton
+							size="1"
+							variant="ghost"
+							color="gray"
+							disabled={!prefixesOn || !format.duetLyricPrefix}
+							aria-label={t("lyricMarkup.duet", "Duet line")}
+							title={`${t("lyricMarkup.duet", "Duet line")} (Alt+D)`}
+							onClick={() => run(toggleLinePrefix("duet"))}
+						>
+							<SlIcon name="duet" className={styles.roleDuet} />
+						</IconButton>
+						<IconButton
+							size="1"
+							variant="ghost"
+							color="gray"
+							disabled={!format.wordSeparator}
+							aria-label={t("lyricMarkup.split", "Split or join syllable")}
+							title={`${t("lyricMarkup.split", "Split or join syllable")} (Alt+S)`}
+							onClick={() => run(splitOrJoin)}
+						>
+							<TextWordCountRegular />
+						</IconButton>
+					</>
+				)}
 				<IconButton
 					size="1"
 					variant="ghost"
@@ -378,12 +381,14 @@ export function LyricMarkupEditor({
 				>
 					<SearchRegular />
 				</IconButton>
-				<Text size="1" className={styles.hint}>
-					{t(
-						"lyricMarkup.hint",
-						"Alt+click between letters to split, click a dot to join. Alt+C changes a section.",
-					)}
-				</Text>
+				{!textOnly && (
+					<Text size="1" className={styles.hint}>
+						{t(
+							"lyricMarkup.hint",
+							"Alt+click between letters to split, click a dot to join. Alt+C changes a section.",
+						)}
+					</Text>
+				)}
 				{tools && tools.length > 0 && (
 					<Flex gap="1" align="center" className={styles.tools}>
 						{tools.map((tool) => (
@@ -447,7 +452,7 @@ export function LyricMarkupEditor({
 							<Text as="label" size="1" weight="medium">
 								{t("lyricMarkup.headerText", "Header text")}
 								<TextField.Root
-									size="1"
+									size="2"
 									mt="1"
 									value={header.text.slice(1, -1)}
 									onChange={(event) => replaceHeader(`[${event.target.value}]`)}
@@ -463,29 +468,13 @@ export function LyricMarkupEditor({
 								<Text size="1" weight="medium">
 									{t("lyricMarkup.category", "Category")}
 								</Text>
-								<Select.Root
-									size="1"
+								<SectionCategorySelect
 									value={normalizeHeaderCategory(header.text)}
 									onValueChange={(category) =>
-										replaceHeader(
-											headerWithCategory(
-												header.text,
-												category as LyricSectionCategory,
-											),
-										)
+										replaceHeader(headerWithCategory(header.text, category))
 									}
-								>
-									<Select.Trigger
-										aria-label={t("lyricMarkup.category", "Category")}
-									/>
-									<Select.Content>
-										{LYRIC_SECTION_CATEGORIES.map((category) => (
-											<Select.Item key={category} value={category}>
-												{category}
-											</Select.Item>
-										))}
-									</Select.Content>
-								</Select.Root>
+									aria-label={t("lyricMarkup.category", "Category")}
+								/>
 							</Flex>
 						</Flex>
 					)}

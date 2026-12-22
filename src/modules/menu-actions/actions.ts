@@ -19,20 +19,31 @@ import type {
 	KeyBindingCommand,
 	KeyBindingMode,
 } from "$/modules/keyboard/types";
+import { clearWordTiming } from "$/modules/lyric-editor/utils/clear-word-timing";
 import { swapDuetLinesAtom } from "$/modules/lyric-editor/utils/swap-duet";
 import { guideWelcomeOpenAtom } from "$/modules/onboarding/states";
 import type { LyricExportFormat } from "$/modules/project/export-lyric";
+import { romanizationPanelAtom } from "$/modules/romanization/states";
 import { folderProjectsEnabledAtom } from "$/modules/settings/states";
 import { spectrogramHoverSyncEnabledAtom } from "$/modules/settings/states/sync";
 import {
+	hasSelectedWordAtom,
+	openReplaceSelectedWord,
+	openSplitSelectedWord,
+} from "$/modules/time-mode-editing/word-actions";
+import {
 	changelogDialogAtom,
 	combineWordsDialogAtom,
-	geniusSearchDialogAtom,
+	copyAsTextDialogAtom,
 	importLyricsDialogAtom,
+	reportDialogAtom,
 	settingsDialogAtom,
 	settingsTabAtom,
+	songwriterFinderDialogAtom,
 } from "$/states/dialogs.ts";
 import {
+	canRedoLyricLinesAtom,
+	canUndoLyricLinesAtom,
 	lyricLinesAtom,
 	selectedLinesAtom,
 	selectedWordsAtom,
@@ -63,6 +74,8 @@ export interface MenuAction {
 	label: (t: Translate) => string;
 	/** Left out of the palette because a Preferences page already covers it. */
 	paletteHidden?: boolean;
+	/** English words that still find it in the palette, such as a name it used to have. */
+	keywords?: string;
 	enabledAtom?: Atom<boolean>;
 	visibleAtom?: Atom<boolean>;
 	/** Set for toggles: the menu shows a checkbox and the palette a check mark. */
@@ -99,6 +112,9 @@ export function defineAction(
 	};
 }
 
+/** Edit and Time mode, where lines and words can be selected. */
+export const SELECTION_MODES: readonly KeyBindingMode[] = ["edit", "sync"];
+
 const hasLyricLinesAtom = atom(
 	(get) => get(lyricLinesAtom).lyricLines.length > 0,
 );
@@ -106,6 +122,9 @@ const hasSelectedLinesAtom = atom((get) => get(selectedLinesAtom).size > 0);
 /** Combine words works on two or more words in one line, like its right-click item. */
 const canCombineWordsAtom = atom(
 	(get) => get(selectedWordsAtom).size > 1 && get(selectedLinesAtom).size === 1,
+);
+const hasSelectionAtom = atom(
+	(get) => get(selectedWordsAtom).size > 0 || get(selectedLinesAtom).size > 0,
 );
 
 const exportAction = (
@@ -221,18 +240,30 @@ export const MENU_ACTIONS = {
 		[key("topBar.menu.exportLyric.toASS"), "ASS subtitles"],
 		key("settingsDialog.keybindings.exportAss"),
 	),
+	copyAsText: defineAction(
+		"copyAsText",
+		"File",
+		[key("copyAsText.menu"), "Copy as text..."],
+		{
+			keywords: "plain text genius clipboard export",
+			enabledAtom: hasLyricLinesAtom,
+			run: ({ store }) => store.set(copyAsTextDialogAtom, true),
+		},
+	),
 
 	// Edit
 	undo: {
 		command: cmdUndo,
 		boundElsewhere: true,
 		label: (t) => t("topBar.menu.undo", "Undo"),
+		enabledAtom: canUndoLyricLinesAtom,
 		run: ({ menu }) => menu.onUndo(),
 	},
 	redo: {
 		command: cmdRedo,
 		boundElsewhere: true,
 		label: (t) => t("topBar.menu.redo", "Redo"),
+		enabledAtom: canRedoLyricLinesAtom,
 		run: ({ menu }) => menu.onRedo(),
 	},
 	selectAll: {
@@ -284,16 +315,38 @@ export const MENU_ACTIONS = {
 		[key("settingsDialog.title"), "Preferences"],
 		{ run: ({ menu }) => menu.onOpenSettings() },
 	),
-	// Right-click selection actions; no menu item of their own up top.
+	// Right-click selection actions; no menu item of their own up top. They
+	// work on whatever is selected, so Time mode gets them too.
 	swapDuetSelected: defineAction(
 		"swapDuetSelected",
 		"Edit",
 		[key("editModeTools.swapDuetSelected"), "Swap main and duet"],
 		{
-			modes: ["edit"],
+			modes: SELECTION_MODES,
 			enabledAtom: hasSelectedLinesAtom,
 			run: ({ store }) =>
 				store.set(swapDuetLinesAtom, store.get(selectedLinesAtom)),
+		},
+	),
+	// An action rather than a timing key, so the palette lists it in Time mode.
+	clearWordTiming: defineAction(
+		"clearWordTiming",
+		"Sync",
+		[
+			key("settingsDialog.keybindings.clearWordTiming"),
+			"Timing - Clear word/syllable timestamps",
+		],
+		{
+			modes: ["edit", "sync"],
+			enabledAtom: hasSelectionAtom,
+			run: ({ store }) =>
+				store.set(lyricLinesAtom, (document) =>
+					clearWordTiming(
+						document,
+						store.get(selectedWordsAtom),
+						store.get(selectedLinesAtom),
+					),
+				),
 		},
 	),
 	combineWords: defineAction(
@@ -301,7 +354,7 @@ export const MENU_ACTIONS = {
 		"Edit",
 		[key("contextMenu.combineWords"), "Combine words"],
 		{
-			modes: ["edit"],
+			modes: SELECTION_MODES,
 			enabledAtom: canCombineWordsAtom,
 			run: ({ store }) => {
 				const selectedLines = store.get(selectedLinesAtom);
@@ -311,6 +364,28 @@ export const MENU_ACTIONS = {
 				if (lineIndex !== -1)
 					store.set(combineWordsDialogAtom, { open: true, lineIndex });
 			},
+		},
+	),
+	// Time mode's right-click word items, on the word the sync cursor is on.
+	// Edit rather than Sync: the palette leaves the Sync timing keys out.
+	splitSelectedWord: defineAction(
+		"splitSelectedWord",
+		"Edit",
+		[key("contextMenu.splitWord"), "Split word..."],
+		{
+			modes: ["sync"],
+			enabledAtom: hasSelectedWordAtom,
+			run: ({ store }) => openSplitSelectedWord(store),
+		},
+	),
+	replaceSelectedWord: defineAction(
+		"replaceSelectedWord",
+		"Edit",
+		[key("contextMenu.replaceWord"), "Replace word..."],
+		{
+			modes: ["sync"],
+			enabledAtom: hasSelectedWordAtom,
+			run: ({ store }) => openReplaceSelectedWord(store),
 		},
 	),
 
@@ -332,6 +407,15 @@ export const MENU_ACTIONS = {
 		"Tools",
 		[key("topBar.menu.learnedSplits"), "Learned splits..."],
 		{ run: ({ menu }) => menu.onOpenLearnedSplits() },
+	),
+	romanization: defineAction(
+		"romanization",
+		"Tools",
+		[key("romanizationPanel.open"), "Romanization..."],
+		{
+			enabledAtom: hasLyricLinesAtom,
+			run: ({ store }) => store.set(romanizationPanelAtom, true),
+		},
 	),
 	syncLineTimestamps: defineAction(
 		"syncLineTimestamps",
@@ -370,18 +454,19 @@ export const MENU_ACTIONS = {
 	ttmlChecklist: defineAction(
 		"ttmlChecklist",
 		"Tools",
-		[key("topBar.menu.ttmlChecklist"), "TTML checklist"],
-		{ run: ({ menu }) => menu.onOpenTTMLChecklist() },
+		[key("topBar.menu.ttmlChecklist"), "Songs to sync"],
+		{
+			keywords: "TTML checklist to-do list",
+			run: ({ menu }) => menu.onOpenTTMLChecklist(),
+		},
 	),
-	// The metadata editor's Genius button.
+	// The metadata editor's songwriter finder. The id predates the MusicBrainz
+	// source and stays, so saved shortcuts keep working.
 	geniusSearch: defineAction(
 		"geniusSearch",
 		"Tools",
-		[
-			key("metadataDialog.fetchSongwriters.button"),
-			"Fetch songwriters from Genius",
-		],
-		{ run: ({ store }) => store.set(geniusSearchDialogAtom, true) },
+		[key("songwriterFinder.open"), "Find songwriters"],
+		{ run: ({ store }) => store.set(songwriterFinderDialogAtom, true) },
 	),
 
 	// Help
@@ -402,6 +487,29 @@ export const MENU_ACTIONS = {
 		"Help",
 		[key("topBar.menu.helpDoc"), "TTML guides"],
 		{ run: ({ menu }) => menu.onOpenGuides() },
+	),
+	reportProblem: defineAction(
+		"reportProblem",
+		"Help",
+		[key("topBar.menu.reportProblem"), "Report a problem..."],
+		{ run: ({ store }) => store.set(reportDialogAtom, "problem") },
+	),
+	suggestSomething: defineAction(
+		"suggestSomething",
+		"Help",
+		[key("topBar.menu.suggestSomething"), "Suggest something..."],
+		{ run: ({ store }) => store.set(reportDialogAtom, "suggestion") },
+	),
+	keyboardShortcuts: defineAction(
+		"openKeyboardShortcuts",
+		"Help",
+		[key("topBar.menu.keyboardShortcuts"), "Keyboard shortcuts"],
+		{
+			run: ({ store }) => {
+				store.set(settingsTabAtom, "keybinding");
+				store.set(settingsDialogAtom, true);
+			},
+		},
 	),
 	changelog: defineAction(
 		"openChangelog",

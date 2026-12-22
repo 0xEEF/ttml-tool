@@ -22,7 +22,6 @@ export interface SpicyToken {
 	letters?: string[];
 	isBackground: boolean;
 	spaceAfter?: boolean;
-	breakAfter?: boolean;
 	allowInternalWrap?: boolean;
 	/** Set only while the preview marks timing problems. */
 	problems?: readonly WordTimingProblem[];
@@ -172,11 +171,7 @@ export function groupSpicyTokens(tokens: SpicyToken[]): SpicyWordGroup[] {
 		const token = tokens[wordIndex];
 		items.push({ token, wordIndex });
 
-		if (
-			token.spaceAfter ||
-			token.breakAfter ||
-			wordIndex === tokens.length - 1
-		) {
+		if (token.spaceAfter || wordIndex === tokens.length - 1) {
 			groups.push({
 				items,
 				hasTrailingSpace: !!token.spaceAfter && wordIndex < tokens.length - 1,
@@ -219,10 +214,18 @@ function makeToken(
 			letterCapable && emphasisEnd > emphasisStart ? emphasisEnd : word.endTime,
 		letters: letterCapable ? letters : undefined,
 		isBackground: background,
-		breakAfter: allowInternalWrap,
 		allowInternalWrap,
 	};
 }
+
+/**
+ * Whether a syllable ends its word. In the romanized view a space after the
+ * romanization also ends it, since romaji under Japanese marks word ends only
+ * with a space between the transliteration spans.
+ */
+const endsWord = (word: LyricWord, romanized: boolean) =>
+	/[\s,]$/u.test(word.word) ||
+	(romanized && !!word.romanWord.trim() && /\s$/u.test(word.romanWord));
 
 /**
  * TTML literal text nodes, including spaces between timed spans, are represented
@@ -267,7 +270,7 @@ function makeTokens(
 			);
 			if (token.text.length === 0) continue;
 			token.isUntimed = true;
-			if (/[\s,]$/u.test(word.word)) token.spaceAfter = true;
+			if (endsWord(word, romanized)) token.spaceAfter = true;
 			tokens.push(token);
 			continue;
 		}
@@ -287,7 +290,7 @@ function makeTokens(
 		);
 		if (token.text.length === 0) continue;
 		if (wordProblems) token.problems = wordProblems;
-		if (/[\s,]$/u.test(word.word)) token.spaceAfter = true;
+		if (endsWord(word, romanized)) token.spaceAfter = true;
 		tokens.push(token);
 	}
 
@@ -371,7 +374,6 @@ export function groupVocals(
 	source: LyricLine[],
 	simple: boolean,
 	romanized: boolean,
-	forceLineSynced = false,
 	allowConsecutiveBackgrounds = false,
 	problems?: SpicyWordProblems,
 	showUntimed = false,
@@ -414,7 +416,7 @@ export function groupVocals(
 		const cached = !problems ? cache?.get(original)?.get(key) : undefined;
 		const converted = cached ?? {
 			id: line.id,
-			isLineSynced: forceLineSynced || isLineSynced(line),
+			isLineSynced: isLineSynced(line),
 			isRtl: isRtl(lineText(line, false)),
 			text: lineText(line, romanized),
 			isBackground: background,
@@ -518,7 +520,6 @@ export function buildSpicyLines(
 	source: LyricLine[],
 	simple: boolean,
 	romanized: boolean,
-	forceLineSynced = false,
 	allowConsecutiveBackgrounds = false,
 	problems?: SpicyWordProblems,
 	showUntimed = false,
@@ -528,7 +529,6 @@ export function buildSpicyLines(
 		source,
 		simple,
 		romanized,
-		forceLineSynced,
 		allowConsecutiveBackgrounds,
 		problems,
 		showUntimed,
@@ -576,12 +576,11 @@ export function createSpicyLineBuilder() {
 		source: LyricLine[],
 		simple: boolean,
 		romanized: boolean,
-		forceLineSynced = false,
 		allowConsecutiveBackgrounds = false,
 		problems?: SpicyWordProblems,
 		showUntimed = false,
 	): SpicyLine[] => {
-		const nextSettings = `${simple}:${romanized}:${forceLineSynced}:${allowConsecutiveBackgrounds}:${showUntimed}`;
+		const nextSettings = `${simple}:${romanized}:${allowConsecutiveBackgrounds}:${showUntimed}`;
 		if (settings !== nextSettings) {
 			cache = new WeakMap();
 			settings = nextSettings;
@@ -590,7 +589,6 @@ export function createSpicyLineBuilder() {
 			source,
 			simple,
 			romanized,
-			forceLineSynced,
 			allowConsecutiveBackgrounds,
 			problems,
 			showUntimed,

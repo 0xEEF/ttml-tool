@@ -14,7 +14,7 @@ import {
 	TextBulletListSquare24Regular,
 } from "@fluentui/react-icons";
 import { Box, Button, Flex, Grid, Text } from "@radix-ui/themes";
-import { useAtom, useAtomValue, useSetAtom, useStore } from "jotai";
+import { useAtomValue, useSetAtom, useStore } from "jotai";
 import { useSetImmerAtom } from "jotai-immer";
 import {
 	type FC,
@@ -33,18 +33,11 @@ import {
 	guideStepAtom,
 	guideWelcomeOpenAtom,
 } from "$/modules/onboarding/states";
-import {
-	folderProjectsEnabledAtom,
-	geniusCategorizationEnabledAtom,
-	geniusHeaderDetectionDialogOpenAtom,
-	geniusHeaderDetectionDialogShownAtom,
-} from "$/modules/settings/states/index.ts";
+import { folderProjectsEnabledAtom } from "$/modules/settings/states/index.ts";
 import { importLyricsDialogAtom, projectsDialogAtom } from "$/states/dialogs";
 import { lyricLinesAtom, ToolMode, toolModeAtom } from "$/states/main.ts";
-import {
-	hasGeniusHeaderAtom,
-	lyricLinesOnlyAtom,
-} from "../states/document-structure.ts";
+import { lyricLinesOnlyAtom } from "../states/document-structure.ts";
+import { ApplySectionTimingsDialog } from "./ApplySectionTimingsDialog.tsx";
 import styles from "./index.module.css";
 import { LyricLineView } from "./lyric-line-view";
 import { timingCopyPlacementAtom } from "./lyric-line-view-states";
@@ -52,11 +45,6 @@ import { useLineDragDrop } from "./lyric-lines-view/use-line-drag-drop.ts";
 import { useLineListAutoScroll } from "./lyric-lines-view/use-line-list-auto-scroll.ts";
 import { useLineListScrolling } from "./lyric-lines-view/use-line-list-scrolling.ts";
 import { useLineListSelection } from "./lyric-lines-view/use-line-list-selection.ts";
-import {
-	CategorizeSelectionDialog,
-	SectionManagerDialog,
-	SectionMetadataDialog,
-} from "./SectionActions";
 
 export const LyricLinesView: FC = forwardRef<HTMLDivElement>((_props, ref) => {
 	const editLyric = useAtomValue(lyricLinesOnlyAtom);
@@ -82,6 +70,17 @@ export const LyricLinesView: FC = forwardRef<HTMLDivElement>((_props, ref) => {
 			store.set(timingCopyPlacementAtom, null);
 		}
 	}, [store, toolMode]);
+
+	// Escape backs out of choosing where to paste copied timings.
+	useEffect(() => {
+		const onKeyDown = (event: KeyboardEvent) => {
+			if (event.key !== "Escape" || !store.get(timingCopyPlacementAtom)) return;
+			store.set(timingCopyPlacementAtom, null);
+			event.preventDefault();
+		};
+		window.addEventListener("keydown", onKeyDown);
+		return () => window.removeEventListener("keydown", onKeyDown);
+	}, [store]);
 
 	useLineDragDrop({ viewElRef, editLyric, toolMode, store, editLyricLines });
 
@@ -125,27 +124,6 @@ export const LyricLinesView: FC = forwardRef<HTMLDivElement>((_props, ref) => {
 		store,
 		onAnchorSettled,
 	});
-
-	const geniusCategorizationEnabled = useAtomValue(
-		geniusCategorizationEnabledAtom,
-	);
-	const dialogShown = useAtomValue(geniusHeaderDetectionDialogShownAtom);
-	const [, setDetectionDialogOpen] = useAtom(
-		geniusHeaderDetectionDialogOpenAtom,
-	);
-	const hasGeniusHeader = useAtomValue(hasGeniusHeaderAtom);
-
-	useEffect(() => {
-		if (dialogShown || geniusCategorizationEnabled) return;
-		if (hasGeniusHeader) {
-			setDetectionDialogOpen(true);
-		}
-	}, [
-		hasGeniusHeader,
-		dialogShown,
-		geniusCategorizationEnabled,
-		setDetectionDialogOpen,
-	]);
 
 	const { handleLocate } = useLineListAutoScroll({
 		viewElRef,
@@ -246,16 +224,14 @@ export const LyricLinesView: FC = forwardRef<HTMLDivElement>((_props, ref) => {
 			flexGrow="1"
 			className={styles.lyricLinesWrapper}
 		>
-			<SectionMetadataDialog />
-			<SectionManagerDialog />
-			<CategorizeSelectionDialog />
+			<ApplySectionTimingsDialog />
 			<Box
 				flexGrow="1"
 				style={{
-					padding:
-						toolMode === ToolMode.Sync
-							? "clamp(24px, 12vh, 80px) 0"
-							: undefined,
+					// Bottom only: top padding left an empty band above line 1 and
+					// moved the list on every switch into Time mode.
+					paddingBottom:
+						toolMode === ToolMode.Sync ? "clamp(24px, 12vh, 80px)" : undefined,
 					height: "100%",
 					maxHeight: "100%",
 					overflowY: "auto",
@@ -271,11 +247,15 @@ export const LyricLinesView: FC = forwardRef<HTMLDivElement>((_props, ref) => {
 					viewportRef={viewElRef}
 				>
 					{(item) => (
-						<LyricLineView
-							key={`${item.lineAtom}`}
-							lineAtom={item.lineAtom}
-							lineIndex={item.sourceIndex}
-						/>
+						// The list counts its DOM children as items. A line can also draw a
+						// section divider or an insert button, so without this wrapper the
+						// count drifts and the list can swap rows forever at a section start.
+						<div key={`${item.lineAtom}`}>
+							<LyricLineView
+								lineAtom={item.lineAtom}
+								lineIndex={item.sourceIndex}
+							/>
+						</div>
 					)}
 				</ViewportList>
 			</Box>

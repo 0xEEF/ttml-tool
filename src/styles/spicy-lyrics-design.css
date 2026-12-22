@@ -13,7 +13,10 @@
  *   overrides without touching variables the user can override.
  */
 
-:root[data-design="spicy-lyrics"] {
+/* The look tiles in Appearance preview this palette in either look, so the
+   tokens are also declared on them. */
+:root[data-design="spicy-lyrics"],
+[data-look-preview="spicy-lyrics"] {
 	color-scheme: dark;
 
 	/* Canvas and elevation. On a dark ground depth comes from lightness steps. */
@@ -408,7 +411,7 @@
 	border: 1px solid var(--sl-border);
 	border-radius: var(--radius-4);
 	background-color: var(--sl-sunken);
-	color: var(--accent-9);
+	color: var(--accent-11);
 }
 
 :root[data-design="spicy-lyrics"] .sl-empty-title {
@@ -439,7 +442,7 @@
 	background-color: var(--sl-popover) !important;
 	color: var(--sl-foreground) !important;
 	border-color: var(--sl-border) !important;
-	border-radius: calc(14px * var(--radius-factor, 1)) !important;
+	border-radius: var(--radius-4) !important;
 	backdrop-filter: none !important;
 	-webkit-backdrop-filter: none !important;
 	box-shadow: var(--sl-shadow-float) !important;

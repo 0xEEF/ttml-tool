@@ -39,7 +39,7 @@ export const PreviewModeRibbonBar = forwardRef<HTMLDivElement>(
 		);
 
 		return (
-			<RibbonFrame ref={ref}>
+			<RibbonFrame ref={ref} reserveControlRows={3}>
 				<RibbonSection label={modeLabel}>
 					<ActionTooltip
 						label={modeLabel}
@@ -67,13 +67,6 @@ export const PreviewModeRibbonBar = forwardRef<HTMLDivElement>(
 								description={t(
 									"settings.workflow.simpleLyricsDesc",
 									"Match Spicy Lyrics' Simple Lyrics mode, with calmer word animations.",
-								)}
-							/>
-							<RibbonActionToggle
-								action={RIBBON_ACTIONS.forceLineSynced}
-								description={t(
-									"settings.workflow.forceLineRenderingDesc",
-									"Show every line in the Spicy preview as line-synced, without word timing.",
 								)}
 							/>
 							<RibbonLabel

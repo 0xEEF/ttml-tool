@@ -1,6 +1,6 @@
 [package]
 name = "amll-ttml-tool"
-version = "0.20.1"
+version = "0.26.0"
 description = "A word-by-word TTML lyrics editor and timing tool for Spicy Lyrics"
 license = "AGPL-3.0"
 repository = "https://github.com/spicylyrics/ttml-tool"
@@ -53,20 +53,30 @@ tauri-plugin-persisted-scope = "2"
 # Renders the recolored logo for the window and shortcut icons. No text support needed.
 resvg = { version = "0.49", default-features = false }
 
-# Experimental Qt/QtWebEngine runtime (TauriQt), enabled by the `qt` feature.
-# Vendored (not the git dep) and adapted to tauri-runtime 2.9.2: the upstream
-# runtime targets tauri-runtime 2.12, whose RuntimeHandle monitor methods return
-# plain Option/Vec and whose WindowBuilder/WebviewDispatch gained
-# no_redirection_bitmap / eval_script_with_callback. The vendored copy reverts
-# those to the 2.9.2 signatures.
-[target.'cfg(target_os = "linux")'.dependencies]
-# devtools keeps the open/close/is_devtools_open impls (they'd be cfg'd out in
-# release otherwise); default-features off drops tauri-runtime-2-12.
-tauri-runtime-qt = { path = "vendor/tauri-runtime-qt", features = ["devtools"], default-features = false, optional = true }
-
 [target.'cfg(any(target_os = "macos", windows, target_os = "linux"))'.dependencies]
 tauri-plugin-updater = "2.9.0"
 tauri-plugin-window-state = "2"
+# Opening a .ttml while the app runs hands it to the open window.
+tauri-plugin-single-instance = "2"
+
+# System accent color (src/system_accent.rs). Both already come in through Tauri.
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSColor", "NSColorSpace", "objc2-core-foundation"] }
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSNotification", "NSString", "NSOperation", "block2"] }
+block2 = "0.6"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+ashpd = { version = "0.11", default-features = false, features = ["tokio"] }
+futures-util = { version = "0.3", default-features = false }
+tokio = { version = "1", features = ["time"] }
+# Experimental Qt/QtWebEngine runtime (TauriQt), enabled by the `qt` feature.
+# Vendored and adapted to tauri-runtime 2.9.2: the upstream runtime targets
+# tauri-runtime 2.12, whose RuntimeHandle monitor methods return plain
+# Option/Vec and whose WindowBuilder/WebviewDispatch gained no_redirection_bitmap
+# / eval_script_with_callback. The vendored copy reverts those to 2.9.2.
+# devtools keeps the open/close/is_devtools_open impls (they'd be cfg'd out in
+# release otherwise); default-features off drops tauri-runtime-2-12.
+tauri-runtime-qt = { path = "vendor/tauri-runtime-qt", features = ["devtools"], default-features = false, optional = true }
 
 [target.'cfg(windows)'.dependencies]
 webview2-com = "0.38"
@@ -74,6 +84,9 @@ windows = { version = "0.61", features = [
     "Win32_Storage_FileSystem",
     "Win32_System_Com",
     "Win32_UI_Shell",
+    "Foundation",
+    "UI",
+    "UI_ViewManagement",
 ] }
 
 [lints.clippy]
